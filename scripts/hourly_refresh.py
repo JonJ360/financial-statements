@@ -90,6 +90,7 @@ def _acquire_lock() -> int | None:
 def refresh(
     run_command: Callable[[list[str]], str] = run_command,
     current_hash_reader: Callable[[], str | None] = read_current_hash,
+    gl_refresher: Callable[[], dict] | None = None,
 ) -> bool:
     descriptor = _acquire_lock()
     if descriptor is None:
@@ -101,7 +102,9 @@ def refresh(
         extract = json.loads(extract_raw)
         source_hash = extract.get("source_sha256")
         if source_hash and current_hash_reader() == source_hash:
+            gl_status = gl_refresher() if gl_refresher else None
             _write_status({
+                "gl": gl_status,
                 "ok": True,
                 "at": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "extract": _compact(extract, (
@@ -122,7 +125,9 @@ def refresh(
         publish = json.loads(publish_raw)
         if publish.get("verified") is not True:
             raise RuntimeError("publisher did not return verified=true")
+        gl_status = gl_refresher() if gl_refresher else None
         _write_status({
+            "gl": gl_status,
             "ok": True,
             "at": dt.datetime.now(dt.timezone.utc).isoformat(),
             "extract": _compact(extract, (
@@ -146,8 +151,15 @@ def refresh(
         LOCK_FILE.unlink(missing_ok=True)
 
 
+def refresh_gl_hourly() -> dict:
+    # Schema absence, authorization failure or reconciliation mismatch fails closed.
+    return json.loads(run_command([
+        PYTHON, 'scripts/publish_financial_gl.py', '--hourly', '--credentials', str(CREDENTIALS),
+    ]))
+
+
 def main() -> int:
-    refresh()
+    refresh(gl_refresher=refresh_gl_hourly)
     return 0
 
 

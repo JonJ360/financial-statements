@@ -4,6 +4,7 @@ import decimal
 import hashlib
 import importlib.util
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -662,7 +663,10 @@ class MigrationContractTests(unittest.TestCase):
     def test_validate_run_scopes_expensive_payload_checks_to_requested_run(self):
         migrations = sorted((ROOT / "supabase" / "migrations").glob("*.sql"))
         sql = "\n".join(path.read_text(encoding="utf-8").lower() for path in migrations)
-        validate = sql.rsplit("financial_validate_run", 1)[1]
+        # Bound inspection to the latest definition, not later unrelated functions.
+        definitions = re.findall(r"create(?:\s+or\s+replace)?\s+function\s+public\.financial_validate_run\b.*?(\$[a-z_]*\$)(.*?)\1", sql, re.S)
+        self.assertTrue(definitions)
+        validate = definitions[-1][1]
         payload_check = validate.rsplit("if exists", 1)[1].split("raise exception 'period trend", 1)[0]
         # SQL formatting is not part of the run-scoping contract.
         self.assertRegex(payload_check, r"where\s+p\.run_id\s*=\s*p_run_id\b")

@@ -9,6 +9,8 @@ def run_js(body):
     setup = """
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const FinancialWorkbook=require('./scripts/export_xlsx.js');
+vm.runInThisContext(fs.readFileSync('scripts/gl_drilldown.js','utf8'),{filename:'gl_drilldown.js'});
+global.FinancialGL=window.FinancialGL;
 const html=fs.readFileSync('index.html','utf8');
 const code=html.split('<script>')[1].split('async function initialize')[0];
 const elements=new Map();
