@@ -98,6 +98,33 @@ class MappingAndPayloadTests(unittest.TestCase):
         row.update(extra)
         return map_account_row(row)
 
+    def test_deferred_gain_category_21_is_a_reconciled_liability(self):
+        deferred = self.account(
+            number="220-00-00", category=21, typical_balance=1,
+            period_debit="0", period_credit="565292.56",
+            ytd_debit="0", ytd_credit="565292.56",
+            account_description="DEFERRED GAIN", category_description="Other Current Liabilities",
+        )
+        periods = [{"year": 2026, "period": 12, "start": dt.date(2026, 12, 1),
+                    "end": dt.date(2026, 12, 31)}]
+        rows = [self.account(number="103-00-00", category=4,
+                             period_debit="565292.56", ytd_debit="565292.56"), deferred]
+        payload = build_company_payloads(
+            CompanyConfig("RRCOF", "Roasted Rail Coffee House, LLC", "server", "RRCOF"),
+            periods, {(2026, 12): rows},
+        )[0]["payload"]
+        self.assertEqual("current_liabilities", _balance_section(deferred, "RRCOF"))
+        balance = {row["id"]: row for row in payload["statement"]["presentation"]["balance_sheet"]}
+        self.assertEqual(D("565292.56"), D(str(balance["current_liabilities"]["values"]["current_balance"])))
+        self.assertTrue(payload["statement"]["trend"][-1]["controls"]["passed"])
+        # Category21 must remain a balance-sheet category, not a way around posting guards.
+        invalid = dict(deferred, posting_type=1)
+        with self.assertRaisesRegex(SourceValidationError, "posting/category mismatch"):
+            build_company_payloads(
+                CompanyConfig("RRCOF", "Roasted Rail Coffee House, LLC", "server", "RRCOF"),
+                periods, {(2026, 12): [rows[0], invalid]},
+            )
+
     def lender_rows(self, scale="1", suffix=""):
         factor = D(scale)
         def amount(value): return str(D(value) * factor)

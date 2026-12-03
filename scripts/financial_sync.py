@@ -19,7 +19,7 @@ D = decimal.Decimal
 ZERO = D("0.00000")
 CONTROL_TOLERANCE = D("0.01")
 MIN_FISCAL_YEAR = 2020
-MAPPING_VERSION = "4.1.0"
+MAPPING_VERSION = "4.1.1"
 CONTROL_VERSION = "1.1.0"
 MAIN_SERVER = "192.168.1.25,49934"
 SMI_SERVER = "192.168.1.25,50497"
@@ -52,7 +52,7 @@ ACTIVE_COMPANIES = tuple(
     for code, name in _COMPANY_NAMES.items()
 )
 
-BS_CATEGORIES = frozenset({1, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 16, 23, 25, 27, 30})
+BS_CATEGORIES = frozenset({1, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 16, 21, 23, 25, 27, 30})
 IS_CATEGORIES = frozenset({31, 32, 33, 35, 36, 37, 38, 39, 40, 42, 43})
 NONFINANCIAL_CATEGORIES = frozenset({48})
 EMPLOYEE_TERMS = (
@@ -82,7 +82,7 @@ MAPPING_SPEC = {
         "cash": [1], "current_assets": [3, 4, 5, 7],
         "property_plant_equipment": [9], "accumulated_depreciation": [10],
         "intangible_assets": [11], "other_assets": [12],
-        "current_liabilities": [13, 16], "notes_payable": [14],
+        "current_liabilities": [13, 16, 21], "notes_payable": [14],
         "equity": [23, 25, 27, 30],
     },
     "balance_description_rules": {
@@ -519,7 +519,7 @@ def _balance_section(row: Mapping[str, Any], company_code: str | None = None) ->
         if company_code == "SMI" and "COOP STOCK" in description:
             return "property_plant_equipment"
         return "other_assets"
-    if category in (13, 16):
+    if category in (13, 16, 21):
         return "current_liabilities"
     if category == 14:
         if "UNREALIZED GAIN" in description:
