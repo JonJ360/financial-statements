@@ -4,6 +4,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import time
 from decimal import Decimal
 from pathlib import Path
 try:
@@ -106,13 +107,18 @@ ORDER BY d.ACTINDX,d.TRXDATE,d.JRNENTRY,d.source,d.line_id OPTION(MAXDOP 1)
 
 def extract_month(connection, company, year, period):
     validate_scope(company, year, period)
-    # Two matching source reads fence postings between detail and summary queries.
-    summaries = query(connection, SUMMARY_SQL, (year,period,year,period))
-    rows = query(connection, DETAIL_SQL, (year,period,year,period))
-    after = query(connection, SUMMARY_SQL, (year,period,year,period))
+    # Retry only a moving source, never reconciliation or SQL errors. Each attempt
+    # discards all prior reads and repeats the same full summary/detail fence.
     sort = lambda records: sorted(records, key=lambda r: (r['account_index'], r['period']))
-    if sort(summaries) != sort(after):
-        raise ValueError('source summary changed during extraction; retry next refresh')
+    for attempt in range(3):
+        summaries = query(connection, SUMMARY_SQL, (year,period,year,period))
+        rows = query(connection, DETAIL_SQL, (year,period,year,period))
+        after = query(connection, SUMMARY_SQL, (year,period,year,period))
+        if sort(summaries) == sort(after):
+            break
+        if attempt == 2:
+            raise ValueError(f'source summary changed during extraction after 3 attempts ({company} {year}-{period:02d}); retry next refresh')
+        time.sleep(attempt + 1)
     for row in rows:
         row['trx_date'] = row['trx_date'].isoformat()[:10]
         row['debit'] = str(row['debit']); row['credit'] = str(row['credit'])

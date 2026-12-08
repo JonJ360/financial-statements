@@ -51,6 +51,8 @@ Omit `--company` to require all 23 companies to succeed in one extraction. If an
 
 `scripts/hourly_refresh.py` extracts all 23 companies, validates every configured fiscal period (including future and open months), compares the resulting source hash with the verified production pointer, and publishes atomically only when the financial data changed. A local exclusive lock prevents overlapping runs. Success is silent and recorded in `C:\Users\jonj\AppData\Local\hermes\logs\financial-statements-refresh.json`; failures are re-raised so the scheduler can alert.
 
+GL-detail extraction retries only a changed summary fence, up to three complete summary/detail/summary reads per company/month with 1- and 2-second backoffs. Every retry discards all previous reads. A still-moving source after three attempts fails closed with company/month context; SQL failures and accounting reconciliation errors are not retried or suppressed. Stable-source queries, canonical hashes, publication roles and all reconciliation checks are unchanged.
+
 Hermes schedules this script every hour. The Financial Statements app therefore reads a production snapshot that is normally no more than one successful hourly run behind GP. The app still reads only the currently verified, atomically promoted snapshot; an extraction or validation failure leaves the prior statement set live.
 
 ## Supabase publisher
