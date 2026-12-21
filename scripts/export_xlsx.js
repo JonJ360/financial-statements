@@ -109,11 +109,11 @@
       sheet.getCell(address).font = { name: 'Arial', size: 9, color: { argb: COLORS.muted } };
     }
     const header = sheet.getRow(6);
-    header.height = 24;
+    header.height = 30;
     header.eachCell(cell => {
-      cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: COLORS.white } };
+      cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: COLORS.white } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.navy } };
-      cell.alignment = { vertical: 'middle', horizontal: cell.col === 1 ? 'left' : 'right' };
+      cell.alignment = { vertical: 'middle', horizontal: cell.col === 1 ? 'left' : 'center', wrapText: true };
     });
 
     const rowNumbers = {};
@@ -126,9 +126,9 @@
       });
       const row = sheet.addRow([safeText(name), ...values]);
       rowNumbers[source.id] = row.number;
-      row.height = source.row_type === 'heading' ? 22 : 18;
+      row.height = source.row_type === 'heading' ? 25 : 21;
       row.eachCell({ includeEmpty: true }, (cell, col) => {
-        cell.font = { name: 'Arial', size: 9, bold: source.row_type !== 'account', color: { argb: source.row_type === 'heading' ? COLORS.white : COLORS.ink } };
+        cell.font = { name: 'Arial', size: 11, bold: source.row_type !== 'account', color: { argb: source.row_type === 'heading' ? COLORS.white : COLORS.ink } };
         cell.alignment = { vertical: 'middle', horizontal: col === 1 ? 'left' : 'right' };
         if (col > 1) cell.numFmt = CURRENCY_FORMAT;
         if (source.row_type === 'heading') cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.navy } };
@@ -138,7 +138,7 @@
         }
       });
     }
-    sheet.autoFilter = { from: { row: 6, column: 1 }, to: { row: sheet.rowCount, column: spec.headers.length } };
+    // Grouped financial statements must not be filtered or sorted: controls obscure period labels and can detach totals from their accounts.
     sheet.pageSetup.printTitlesRow = '1:6';
     sheet.pageSetup.fitToHeight = Math.max(1, Math.ceil((sheet.rowCount - 6) / 30));
     sheet.pageSetup.printArea = `A1:${sheet.getColumn(spec.headers.length).letter}${sheet.rowCount}`;
