@@ -38,6 +38,14 @@ Full tests: `python -m pytest tests -q`. Opt-in local Edge visual/export checks:
 - Offline full-snapshot verification: `python scripts/verify_standard_layout.py --source data/financial-statements.json --output PRIVATE_OUTPUT_DIR`. This writes only private evidence and a rebuilt snapshot, preserves raw accounts/period coordinates/close metadata, and never publishes or accesses GP.
 - Real Edge/download verification: set `FINANCIAL_STANDARD_EDGE=1`, `FINANCIAL_REBUILT_SNAPSHOT` to the rebuilt JSON and `FINANCIAL_EDGE_OUTPUT` to a private artifact directory; run `python -m pytest tests/test_edge_standard_layout.py -q`. It checks SMI consolidated/all named branches, RR/BBM/SFAB, actual PDF/XLSX downloads, exact spreadsheet row/value associations, branch visibility and pagination. It is an offline real-snapshot test, not proof of a fresh production login.
 
+## Full-year income statement (UI V2.15)
+
+Select company, year and a reference month, then set **Income statement view** to **Jan–Dec + year total**. Each column is that month's posted activity, never cumulative YTD. Existing account groupings, subtotals, SMI branches, OPAT properties and the optional Mercantile layout remain available. The selected reference month still controls the balance sheet, summary, charts, raw Account Detail sheet and monthly-close indicator. Comparative month restores the original view.
+
+Only catalog-authorized months are requested through the existing owner-only period RPC. Months unavailable in the catalog or selected branch remain blank, and an incomplete year's total is blank with a warning; missing accounts within an available month contribute zero. All calendar months, including future/open periods already in the catalog, remain eligible. Availability is not proof of month/year closure. Non-calendar fiscal years are rejected rather than mislabeled Jan–Dec.
+
+Excel exports the same 12 months and year total at full numeric precision. Annual income PDFs use landscape A3; selected-month balance sheets retain portrait letter. Annual income amounts are not GL drilldown links; switch to Comparative month to inspect a month. No GP, database, refresh, scheduler, authorization or source-account changes.
+
 ## Run
 
 ```bash

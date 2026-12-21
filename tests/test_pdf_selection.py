@@ -14,6 +14,7 @@ window.jspdf={jsPDF:function(){pages=[[]];titles=[];return {
  addPage(){pages.push([])},autoTable(options){pages.at(-1).push(...options.body);options.didDrawPage()},
  text(value){if(['Income Statement','Balance Sheet'].includes(value))titles.push(value)},
  splitTextToSize(t){return [t]},setFont(){},setFontSize(){},setTextColor(){},setDrawColor(){},setLineWidth(){},line(){},rect(){},
+ internal:{pageSize:{getWidth:()=>612,getHeight:()=>792}},
  getNumberOfPages(){return pages.length},setPage(){},save(){},getTextWidth(){return 100}
 }}};
 appendPdfGraphs=()=>{graphs++};

@@ -51,6 +51,10 @@
   function statementSpec(report, type, month) {
     const year = Number(report.meta.fiscal_year);
     const prior = Number(report.comparison && report.comparison.fiscal_year) || year - 1;
+    if (type === 'income' && report.full_year) {
+      const annual=report.full_year;
+      return {title:'Income Statement',rows:report.income,subtitle:`Jan–Dec ${year} · ${annual.available}/12 months available · monthly activity, not YTD`,keys:annual.keys,headers:['Account',...annual.headers]};
+    }
     if (type === 'income') {
       return {
         title: 'Income Statement', rows: report.income,
@@ -86,7 +90,7 @@
     sheet.addRow([report.scope_note || '']);
     if (report.scope_note) { sheet.getRow(4).height = 44; sheet.getCell('A4').alignment = { wrapText: true, vertical: 'middle' }; }
     const recon = monthlyReconStatus(report.monthly_recon);
-    sheet.addRow([`${recon.completed ? '☑' : '☐'} Monthly recon completed · ${month} ${report.meta.fiscal_year}`]);
+    sheet.addRow([type==='income'&&report.full_year ? (report.full_year.available===12?'All 12 months available; availability does not establish closure.':`Incomplete year — unavailable months: ${report.full_year.missing.join(', ')}. Year totals are blank.`) : `${recon.completed ? '☑' : '☐'} Monthly recon completed · ${month} ${report.meta.fiscal_year}`]);
     sheet.mergeCells(5, 1, 5, spec.headers.length);
     sheet.getCell('A5').alignment = { horizontal: 'right', vertical: 'middle', wrapText: true };
     sheet.getCell('A5').font = { name: 'Arial', size: 8, color: { argb: COLORS.muted } };

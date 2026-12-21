@@ -57,7 +57,7 @@ def test_single_page_has_required_financial_statement_controls():
     visible_text = " ".join(parsed.text)
     for label in (
         "Financial Statements", "Income Statement", "Balance Sheet",
-        "Download Excel", "Download PDF", "V2.14",
+        "Download Excel", "Download PDF", "V2.15",
     ):
         assert label in visible_text
 
@@ -139,7 +139,7 @@ def test_financial_payload_is_not_written_to_browser_storage():
 def test_exports_are_real_pinned_libraries_and_spreadsheet_cells_are_sanitized():
     html = source()
     parsed = markup()
-    srcs = [script.get("src") or "" for script in parsed.scripts]
+    srcs = [(script.get("src") or "").split("?", 1)[0] for script in parsed.scripts]
     assert "vendor/exceljs-4.4.0-force-full-calc.min.js" in srcs
     assert "scripts/export_xlsx.js" in srcs
     assert "vendor/jspdf-2.5.2.min.js" in srcs
@@ -283,7 +283,7 @@ def test_exceljs_generated_file_preserves_lender_formatting(tmp_path):
 
 def test_pdf_export_has_lender_headers_repeating_columns_and_page_numbers():
     html = source()
-    assert "orientation:'portrait'" in html
+    assert "orientation:annual?'landscape':'portrait'" in html
     assert "showHead:'everyPage'" in html
     assert "Accrual Basis" not in html
     assert "Unaudited" not in html

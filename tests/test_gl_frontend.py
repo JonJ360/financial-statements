@@ -103,7 +103,7 @@ def test_real_office_fixture_and_statement_integration(page):
     page.keyboard.press('Escape')
     html=(ROOT/'index.html').read_text(encoding='utf-8').replace('initialize();','/* isolated frozen-data harness */')
     def route(request):
-        path=request.request.url.split('http://financial.local/')[-1]
+        path=request.request.url.split('http://financial.local/')[-1].split('?',1)[0]
         if path=='': request.fulfill(body=html,content_type='text/html')
         elif path=='vendor/supabase-2.49.1.min.js': request.fulfill(body='window.supabase={createClient:()=>({auth:{onAuthStateChange:()=>{}}})}',content_type='text/javascript')
         else:
