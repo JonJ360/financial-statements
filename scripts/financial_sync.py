@@ -19,7 +19,7 @@ D = decimal.Decimal
 ZERO = D("0.00000")
 CONTROL_TOLERANCE = D("0.01")
 MIN_FISCAL_YEAR = 2020
-MAPPING_VERSION = "4.1.1"
+MAPPING_VERSION = "4.1.2"
 CONTROL_VERSION = "1.1.0"
 MAIN_SERVER = "192.168.1.25,49934"
 SMI_SERVER = "192.168.1.25,50497"
@@ -85,6 +85,9 @@ MAPPING_SPEC = {
         "current_liabilities": [13, 16, 21], "notes_payable": [14],
         "equity": [23, 25, 27, 30],
     },
+    # SMI's leasehold contra-asset retains GP category 9 in source detail.
+    # Reclassify only its exact natural account in the reporting presentation.
+    "balance_account_overrides": {"SMI": {"191": "accumulated_depreciation"}},
     "balance_description_rules": {
         "notes_payable_officer": "current_liabilities",
         "notes_payable_bank": "long_term_liabilities",
@@ -510,7 +513,9 @@ def _balance_section(row: Mapping[str, Any], company_code: str | None = None) ->
     if category in (3, 4, 5, 7):
         return "current_assets"
     if category == 9:
-        return "property_plant_equipment"
+        natural_account = str(row.get("account_number") or "").split("-", 1)[0]
+        return MAPPING_SPEC["balance_account_overrides"].get(company_code, {}).get(
+            natural_account, "property_plant_equipment")
     if category == 10:
         return "accumulated_depreciation"
     if category == 11:
