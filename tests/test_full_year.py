@@ -55,7 +55,7 @@ const wb=FinancialWorkbook.buildFinancialWorkbook(state.report,{month:'January'}
 assert.equal(sheet.getCell(6,14).value,'Year total');assert.equal(sheet.getCell(7,14).value,60);
 assert.equal(pdfRows(annual.rows,'income')[0].year_total,'$60');
 state.report={income:monthly};assert.equal((statementRows(monthly,'income').match(/<td class="num/g)||[]).length,4);
-assert(html.includes('V2.15'));
+assert(html.includes('V2.16'));
 """)
 
 
