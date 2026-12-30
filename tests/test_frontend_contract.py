@@ -57,7 +57,7 @@ def test_single_page_has_required_financial_statement_controls():
     visible_text = " ".join(parsed.text)
     for label in (
         "Financial Statements", "Income Statement", "Balance Sheet",
-        "Download Excel", "Download PDF", "V2.16",
+        "Download Excel", "Download PDF", "V2.17",
     ):
         assert label in visible_text
 
@@ -265,15 +265,16 @@ def test_exceljs_generated_file_preserves_lender_formatting(tmp_path):
     income = workbook["Income Statement"]
     assert "A1:E1" in {str(region) for region in income.merged_cells.ranges}
     assert income["A1"].value == "Structural Fab LLC"
-    assert income["A1"].font.bold and income["A1"].font.sz == 16
-    assert income["A6"].fill.fgColor.rgb.endswith("233B61")
-    assert income["A8"].border.bottom.style == "double"
+    assert income["A1"].font.bold and income["A1"].font.sz == 11
+    assert income["A6"].fill.patternType is None
+    assert income["A8"].border.bottom.style is None
+    assert income["B8"].border.bottom.style == "double"
     assert income["B7"].value == 100 and income["B7"].number_format == '"$"#,##0;("$"#,##0);-'
     assert income.column_dimensions["A"].width >= 40
     assert all(sheet.freeze_panes is None for sheet in workbook)
     assert income.sheet_properties.pageSetUpPr.fitToPage
     assert income.page_setup.fitToHeight == 1
-    assert income.page_setup.orientation == "landscape" and income.page_setup.fitToWidth == 1
+    assert income.page_setup.orientation == "portrait" and income.page_setup.fitToWidth == 1
     assert workbook.calculation.fullCalcOnLoad is True
     assert workbook.calculation.forceFullCalc is True
     controls = workbook["Controls"]
@@ -281,13 +282,13 @@ def test_exceljs_generated_file_preserves_lender_formatting(tmp_path):
     assert controls["B2"].data_type == "f" and "'Balance Sheet'!B" in controls["B2"].value
 
 
-def test_pdf_export_has_lender_headers_repeating_columns_and_page_numbers():
+def test_pdf_export_has_reference_headers_and_no_page_boilerplate():
     html = source()
     assert "orientation:annual?'landscape':'portrait'" in html
     assert "showHead:'everyPage'" in html
     assert "Accrual Basis" not in html
     assert "Unaudited" not in html
-    assert "Page ${page} of ${pages}" in html
+    assert "Page ${page} of ${pages}" not in html
     assert "putTotalPages" not in html
     assert "rowPageBreak:'avoid'" in html
     assert "PDF export failed" in html and "try{setBusy(true)" in html

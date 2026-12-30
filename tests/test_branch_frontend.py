@@ -66,9 +66,7 @@ assert(wb.worksheets.every(s=>!s.views.some(v=>v.state==='frozen'||v.state==='sp
 assert.equal(report.income.find(r=>r.id==='net_income').values.prior_ytd,null);
 const bad=JSON.parse(JSON.stringify(payload));bad.statement.branches['00'].kpis.net_income='999';
 assert.throws(()=>normalizeReport(bad,'00'),/tie-out/);
-const pageRows=Array.from({length:57},(_,i)=>({id:i,row_type:i===28?'heading':'account'}));
-const pages=pdfPageChunks(pageRows,30);
-assert.deepEqual(pages.flat(),pageRows);
-assert(pages.every(p=>p.length<=30&&p.length>=10&&p.at(-1).row_type!=='heading'));
+assert(!html.includes('function pdfPageChunks'),'Statements must not be arbitrarily chunked');
+assert(html.includes('function pdfStatementFit'),'Complete statements use measured fitting');
 assert(html.includes('#branchFilter[hidden]{display:none!important}'));
 """)

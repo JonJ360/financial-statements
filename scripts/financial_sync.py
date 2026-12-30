@@ -19,7 +19,7 @@ D = decimal.Decimal
 ZERO = D("0.00000")
 CONTROL_TOLERANCE = D("0.01")
 MIN_FISCAL_YEAR = 2020
-MAPPING_VERSION = "4.1.2"
+MAPPING_VERSION = "4.1.3"
 CONTROL_VERSION = "1.1.0"
 MAIN_SERVER = "192.168.1.25,49934"
 SMI_SERVER = "192.168.1.25,50497"
@@ -88,6 +88,20 @@ MAPPING_SPEC = {
     # SMI's leasehold contra-asset retains GP category 9 in source detail.
     # Reclassify only its exact natural account in the reporting presentation.
     "balance_account_overrides": {"SMI": {"191": "accumulated_depreciation"}},
+    # Reviewed exact GP account numbers across all 23 companies in saved source.
+    # 108 is GP category 3 (Accounts Receivable), despite being customer deposits.
+    # UUFGO 206 is already category 13. Do not infer deposits paid from a label.
+    "customer_deposit_accounts": {
+        "BBMTS": ["108-00-00"], "FFCAP": ["108-00-00"],
+        "FTSOL": ["108-00-00"], "LPPAR": ["108-00-00"],
+        "OLH": ["108-00-00"], "OPAT": ["108-00-00"],
+        "RDSC": ["108-00-00"], "REB": ["108-00-00"],
+        "RRCOF": ["108-00-00"], "RSS": ["108-00-00"],
+        "SFAB": ["108-00-00"], "SMI": ["108-00-00"],
+        "SPFAR": ["108-00-00"], "UNIFO": ["108-00-00"],
+        "UUFGO": ["108-00-00", "206-00-00"],
+        "VGA": ["108-00-00"], "VPENG": ["108-00-00"],
+    },
     "balance_description_rules": {
         "notes_payable_officer": "current_liabilities",
         "notes_payable_bank": "long_term_liabilities",
@@ -508,6 +522,10 @@ def _income_amount(row: Mapping[str, Any], prefix: str, company_code: str | None
 def _balance_section(row: Mapping[str, Any], company_code: str | None = None) -> str:
     category = int(row["category_id"])
     description = str(row.get("account_description") or "").upper()
+    if (not row.get("synthetic") and row.get("posting_type") == 0
+            and str(row.get("account_number") or "") in
+            MAPPING_SPEC["customer_deposit_accounts"].get(company_code, [])):
+        return "current_liabilities"
     if category == 1:
         return "cash"
     if category in (3, 4, 5, 7):
@@ -541,11 +559,11 @@ def _balance_section(row: Mapping[str, Any], company_code: str | None = None) ->
     )
 
 
-def _balance_amount(row: Mapping[str, Any]) -> D:
+def _balance_amount(row: Mapping[str, Any], company_code: str | None = None) -> D:
     if row.get("synthetic"):
         return _decimal(row["ending_balance"])
     raw = _raw_balance(row, "ytd")
-    section = _balance_section(row)
+    section = _balance_section(row, company_code)
     asset_sections = {
         "cash", "current_assets", "property_plant_equipment",
         "accumulated_depreciation", "intangible_assets", "other_assets",
@@ -577,8 +595,8 @@ def _account_rows(
         representative = (current_detail or prior_detail)[0]
         if balance_sheet:
             values = {
-                "current_balance": sum((_balance_amount(row) for row in current_detail), ZERO),
-                "prior_balance": sum((_balance_amount(row) for row in prior_detail), ZERO),
+                "current_balance": sum((_balance_amount(row, company_code) for row in current_detail), ZERO),
+                "prior_balance": sum((_balance_amount(row, company_code) for row in prior_detail), ZERO),
             }
         else:
             values = {
@@ -759,14 +777,14 @@ def _statement_metrics(accounts: list[dict[str, Any]], company_code: str | None 
     net_income = -sum((_raw_balance(row) for row in operating_is_rows), ZERO)
     current_earnings = -sum((_raw_balance(row, "ytd") for row in operating_is_rows), ZERO)
     equity_distributions = -sum((_raw_balance(row, "ytd") for row in distribution_rows), ZERO)
-    assets = sum((_balance_amount(row) for row in bs_rows if _balance_section(row) in {
+    assets = sum((_balance_amount(row, company_code) for row in bs_rows if _balance_section(row, company_code) in {
         "cash", "current_assets", "property_plant_equipment",
         "accumulated_depreciation", "intangible_assets", "other_assets",
     }), ZERO)
-    liabilities = sum((_balance_amount(row) for row in bs_rows if _balance_section(row) in {
+    liabilities = sum((_balance_amount(row, company_code) for row in bs_rows if _balance_section(row, company_code) in {
         "current_liabilities", "long_term_liabilities",
     }), ZERO)
-    equity = sum((_balance_amount(row) for row in bs_rows if _balance_section(row) == "equity"), ZERO) + current_earnings + equity_distributions
+    equity = sum((_balance_amount(row, company_code) for row in bs_rows if _balance_section(row, company_code) == "equity"), ZERO) + current_earnings + equity_distributions
     return {"revenue": revenue, "cost_of_goods_sold": cogs, "gross_profit": revenue-cogs,
             "operating_expenses": expenses, "net_income": net_income, "assets": assets,
             "liabilities": liabilities, "equity": equity, "current_earnings": current_earnings}

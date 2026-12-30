@@ -43,5 +43,5 @@ def test_consolidated_and_branch_current_prior_negative_balances_preserved():
 
 
 def test_mapping_provenance_identifies_scoped_override():
-    assert sync.MAPPING_VERSION=='4.1.2'
+    assert sync.MAPPING_VERSION == "4.1.3"
     assert sync.MAPPING_SPEC['balance_account_overrides']=={'SMI':{'191':'accumulated_depreciation'}}

@@ -10,7 +10,7 @@
 
   const CURRENCY_FORMAT = '"$"#,##0;("$"#,##0);-';
   const COLORS = {
-    navy: '233B61', ink: '172235', muted: '5A6678', pale: 'E8EEF5', white: 'FFFFFF', line: '65758B'
+    navy: '000000', ink: '000000', muted: '000000', pale: 'FFFFFF', white: 'FFFFFF', line: '000000'
   };
 
   function safeText(value) {
@@ -53,21 +53,21 @@
     const prior = Number(report.comparison && report.comparison.fiscal_year) || year - 1;
     if (type === 'income' && report.full_year) {
       const annual=report.full_year;
-      return {title:'Income Statement',rows:report.income,subtitle:`Jan–Dec ${year} · ${annual.available}/12 months available · monthly activity, not YTD`,keys:annual.keys,headers:['Account',...annual.headers]};
+      return {title:'Income Statement',rows:report.income,subtitle:`Jan–Dec ${year} · ${annual.available}/12 months available · monthly activity, not YTD`,keys:annual.keys,headers:['',...annual.headers]};
     }
     if (type === 'income') {
       return {
         title: 'Income Statement', rows: report.income,
         subtitle: `For the period ended ${month} ${year}`,
         keys: ['current_period', 'current_ytd', 'prior_period', 'prior_ytd'],
-        headers: ['Account', `${month} ${year}`, `YTD ${year}`, `${month} ${prior}`, `YTD ${prior}`]
+        headers: ['', `${month} ${year}`, `YTD ${year}`, `${month} ${prior}`, `YTD ${prior}`]
       };
     }
     return {
       title: 'Balance Sheet', rows: report.balance,
       subtitle: `As of ${month} ${year}`,
       keys: ['current_balance', 'prior_balance'],
-      headers: ['Account', `${month} ${year}`, `${month} ${prior}`]
+      headers: ['', `${month} ${year}`, `${month} ${prior}`]
     };
   }
 
@@ -76,18 +76,18 @@
     const sheet = workbook.addWorksheet(spec.title, {
       properties: { defaultRowHeight: 18 },
       pageSetup: {
-        paperSize: 1, orientation: 'landscape', fitToPage: true,
-        fitToWidth: 1, fitToHeight: 0,
+        paperSize: type==='income'&&report.full_year?8:1, orientation: type==='income'&&report.full_year?'landscape':'portrait', fitToPage: true,
+        fitToWidth: 1, fitToHeight: 1,
         margins: { left: 0.35, right: 0.35, top: 0.55, bottom: 0.55, header: 0.2, footer: 0.2 }
       },
       views: [{ state: 'normal' }]
     });
-    sheet.headerFooter.oddFooter = '&LConfidential&C&A&RPage &P of &N';
+    sheet.headerFooter.oddFooter = '';
     sheet.columns = [{ width: 48 }, ...spec.keys.map(() => ({ width: 18 }))];
     sheet.addRow([safeText(report.meta.company_name)]);
     sheet.addRow([spec.title]);
     sheet.addRow([spec.subtitle]);
-    sheet.addRow([report.scope_note || '']);
+    sheet.addRow([report.scope_note || 'Summary of All Units']);
     if (report.scope_note) { sheet.getRow(4).height = 44; sheet.getCell('A4').alignment = { wrapText: true, vertical: 'middle' }; }
     const recon = monthlyReconStatus(report.monthly_recon);
     sheet.addRow([type==='income'&&report.full_year ? (report.full_year.available===12?'All 12 months available; availability does not establish closure.':`Incomplete year — unavailable months: ${report.full_year.missing.join(', ')}. Year totals are blank.`) : `${recon.completed ? '☑' : '☐'} Monthly recon completed · ${month} ${report.meta.fiscal_year}`]);
@@ -102,17 +102,18 @@
 
     sheet.getRow(1).height = 23;
     sheet.getRow(2).height = 20;
-    sheet.getRow(5).height = 30;
-    sheet.getCell('A1').font = { name: 'Arial', size: 16, bold: true, color: { argb: COLORS.ink } };
-    sheet.getCell('A2').font = { name: 'Arial', size: 13, bold: true, color: { argb: COLORS.navy } };
+    sheet.getRow(5).height = 18;
+    sheet.getCell('A1').font = { name: 'Arial', size: 11, bold: true, color: { argb: COLORS.ink } };
+    sheet.getCell('A2').font = { name: 'Arial', size: 10, bold: true, color: { argb: COLORS.navy } };
     for (const address of ['A3', 'A4']) {
       sheet.getCell(address).font = { name: 'Arial', size: 9, color: { argb: COLORS.muted } };
     }
+    for(const address of ['A1','A2','A3','A4'])sheet.getCell(address).alignment={horizontal:'center',vertical:'middle',wrapText:true};
     const header = sheet.getRow(6);
     header.height = 30;
     header.eachCell(cell => {
-      cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: COLORS.white } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.navy } };
+      cell.font = { name: 'Arial', size: 9, bold: false, color: { argb: COLORS.ink } };
+      cell.fill = { type: 'pattern', pattern: 'none' };
       cell.alignment = { vertical: 'middle', horizontal: cell.col === 1 ? 'left' : 'center', wrapText: true };
     });
 
@@ -126,21 +127,21 @@
       });
       const row = sheet.addRow([safeText(name), ...values]);
       rowNumbers[source.id] = row.number;
-      row.height = source.row_type === 'heading' ? 25 : 21;
+      row.height = source.row_type === 'heading' ? 13 : 11;
       row.eachCell({ includeEmpty: true }, (cell, col) => {
-        cell.font = { name: 'Arial', size: 11, bold: source.row_type !== 'account', color: { argb: source.row_type === 'heading' ? COLORS.white : COLORS.ink } };
+        cell.font = { name: 'Arial', size: 9, bold: false, color: { argb: COLORS.ink } };
         cell.alignment = { vertical: 'middle', horizontal: col === 1 ? 'left' : 'right' };
         if (col > 1) cell.numFmt = CURRENCY_FORMAT;
-        if (source.row_type === 'heading') cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.navy } };
-        if (source.row_type === 'section') cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.pale } };
-        if (source.row_type === 'subtotal') {
+        if (source.row_type === 'heading') cell.fill = { type: 'pattern', pattern: 'none' };
+        if (source.row_type === 'section' && col > 1) cell.border = { top: { style: 'thin', color: { argb: COLORS.line } } };
+        if (source.row_type === 'subtotal' && col > 1) {
           cell.border = { top: { style: 'thin', color: { argb: COLORS.line } }, bottom: { style: 'double', color: { argb: COLORS.line } } };
         }
       });
     }
     // Grouped financial statements must not be filtered or sorted: controls obscure period labels and can detach totals from their accounts.
     sheet.pageSetup.printTitlesRow = '1:6';
-    sheet.pageSetup.fitToHeight = Math.max(1, Math.ceil((sheet.rowCount - 6) / 30));
+    sheet.pageSetup.fitToHeight = 1;
     sheet.pageSetup.printArea = `A1:${sheet.getColumn(spec.headers.length).letter}${sheet.rowCount}`;
     return { sheet, rowNumbers };
   }

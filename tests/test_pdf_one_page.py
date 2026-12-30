@@ -11,15 +11,15 @@ for(let i=0;i<40;i++){
 }
 const before=JSON.stringify(state.report),tables=[];
 let pages=1;
-window.jspdf={jsPDF:function(){return {
- addPage(){pages++},autoTable(o){tables.push(o);o.didDrawPage()},
+let instances=0;window.jspdf={jsPDF:function(){const main=instances++===0;return {
+ lastAutoTable:{finalY:700},addPage(){pages++},autoTable(o){if(main)tables.push(o);o.didDrawPage?.()},
  text(){},splitTextToSize(t){return [t]},setFont(){},setFontSize(){},setTextColor(){},setDrawColor(){},setLineWidth(){},line(){},rect(){},
- internal:{pageSize:{getWidth:()=>612,getHeight:()=>792}},getNumberOfPages(){return pages},setPage(){},save(){},getTextWidth(){return 100}
+ internal:{pageSize:{getWidth:()=>612,getHeight:()=>792}},getNumberOfPages(){return main?pages:1},setPage(){},save(){},getTextWidth(){return 100}
 }}};
 $('pdfStatementSelect').value='both';$('includeGraphs').checked=false;
 downloadPdfFile();
 assert.equal(tables.length,2,'Each entire statement must use one fitted table, not thirty-row chunks');
 assert.equal(pages,2);assert.equal(tables[0].body.length,40);assert.equal(tables[1].body.length,40);
-assert.equal(tables[0].columnStyles.current_period.cellWidth,78,'Measured and rendered numeric widths must match');
+assert.equal(tables[0].columnStyles.current_period.cellWidth,81,'Measured and rendered numeric widths must match');
 assert.equal(JSON.stringify(state.report),before);
 """)
